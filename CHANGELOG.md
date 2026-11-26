@@ -7,6 +7,12 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR**: new features, backwards compatible.
 - **PATCH**: bug fixes.
 
+## [1.0.1] - 2026-11-26
+
+### Added
+- Integration icon (`custom_components/navidrome/brand/`), shown on the integrations page
+  in Home Assistant 2026 and newer.
+
 ## [1.0.0] - 2026-11-26
 
 First public release, installable through HACS.

@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.0.0";
+const ND_VERSION = "1.0.1";
 
 /* ------------------------------------------------------------------ i18n */
 

@@ -1,4 +1,4 @@
-# Navidrome Jukebox for Home Assistant
+# <img src="custom_components/navidrome/brand/icon.png" width="44" align="top" alt=""> Navidrome Jukebox for Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![GitHub release](https://img.shields.io/github/v/release/poudenes/Navidrome-player-HA)](https://github.com/poudenes/Navidrome-player-HA/releases)
