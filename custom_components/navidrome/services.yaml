@@ -1,0 +1,83 @@
+shuffle_queue:
+  target:
+    entity:
+      integration: navidrome
+      domain: media_player
+
+clear_queue:
+  target:
+    entity:
+      integration: navidrome
+      domain: media_player
+
+remove_from_queue:
+  target:
+    entity:
+      integration: navidrome
+      domain: media_player
+  fields:
+    index:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+
+play_random:
+  target:
+    entity:
+      integration: navidrome
+      domain: media_player
+  fields:
+    count:
+      default: 50
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+    enqueue:
+      default: false
+      selector:
+        boolean:
+
+play:
+  target:
+    entity:
+      integration: navidrome
+      domain: media_player
+  fields:
+    playlist:
+      example: "Favorieten"
+      selector:
+        text:
+    album:
+      example: "Queen - A Night at the Opera"
+      selector:
+        text:
+    artist:
+      example: "Queen"
+      selector:
+        text:
+    shuffle:
+      default: false
+      selector:
+        boolean:
+    enqueue:
+      default: replace
+      selector:
+        select:
+          translation_key: enqueue
+          options:
+            - replace
+            - add
+            - next
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider

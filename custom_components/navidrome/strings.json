@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Navidrome",
+        "description": "Navidrome must run with jukebox mode enabled (ND_JUKEBOX_ENABLED=true). By default only admin users may control the jukebox.",
+        "data": {
+          "url": "Server URL",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "For example http://192.168.1.20:4533"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Navidrome",
+        "description": "The password for {username} no longer works. Enter the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to Navidrome. Check the URL.",
+      "invalid_auth": "Wrong username or password.",
+      "jukebox_unavailable": "Connected, but the jukebox cannot be used. Check that jukebox mode is enabled and that this user is an admin (or Jukebox.AdminOnly is false).",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This Navidrome server and user are already configured.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "services": {
+    "shuffle_queue": {
+      "name": "Shuffle queue",
+      "description": "Shuffles the songs in the jukebox queue."
+    },
+    "clear_queue": {
+      "name": "Clear queue",
+      "description": "Stops playback and empties the jukebox queue."
+    },
+    "remove_from_queue": {
+      "name": "Remove from queue",
+      "description": "Removes one song from the jukebox queue.",
+      "fields": {
+        "index": {
+          "name": "Index",
+          "description": "Position in the queue, starting at 0."
+        }
+      }
+    },
+    "play_random": {
+      "name": "Play random songs",
+      "description": "Plays random songs from the Navidrome library.",
+      "fields": {
+        "count": {
+          "name": "Count",
+          "description": "How many songs."
+        },
+        "enqueue": {
+          "name": "Add to queue",
+          "description": "Add to the end of the queue instead of replacing it."
+        }
+      }
+    },
+    "play": {
+      "name": "Play",
+      "description": "Plays a playlist, album or artist on the Navidrome jukebox. Give one of them, by name or by id (the id is shown in the Navidrome library card).",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Playlist name or id."
+        },
+        "album": {
+          "name": "Album",
+          "description": "Album name, 'Artist - Album', or id."
+        },
+        "artist": {
+          "name": "Artist",
+          "description": "Artist name or id. Plays all albums of the artist."
+        },
+        "shuffle": {
+          "name": "Shuffle",
+          "description": "Play the songs in random order."
+        },
+        "enqueue": {
+          "name": "Queue",
+          "description": "Replace the queue, add to the end, or play next."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Set the volume before playing (optional)."
+        }
+      }
+    }
+  },
+  "selector": {
+    "enqueue": {
+      "options": {
+        "replace": "Replace queue",
+        "add": "Add to end of queue",
+        "next": "Play next"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+name: Release check
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches manifest version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest=$(python3 -c 'import json;print(json.load(open("custom_components/navidrome/manifest.json"))["version"])')
+          cards=$(sed -n 's/^const ND_VERSION = "\(.*\)";/\1/p' custom_components/navidrome/www/navidrome-cards.js)
+          echo "tag=$tag manifest=$manifest cards=$cards"
+          test "$tag" = "$manifest" && test "$tag" = "$cards"

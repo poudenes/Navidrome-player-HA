@@ -1,0 +1,414 @@
+# Navidrome Jukebox for Home Assistant
+
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![GitHub release](https://img.shields.io/github/v/release/poudenes/Navidrome-player-HA)](https://github.com/poudenes/Navidrome-player-HA/releases)
+[![Validate](https://github.com/poudenes/Navidrome-player-HA/actions/workflows/validate.yml/badge.svg)](https://github.com/poudenes/Navidrome-player-HA/actions/workflows/validate.yml)
+
+Control [Navidrome](https://www.navidrome.org/) from Home Assistant. This custom integration turns
+Navidrome's **jukebox mode** into a `media_player`, so Navidrome plays music on the speakers of the
+machine it runs on. It also comes with two dashboard cards and an action for your automations.
+You can also play the music **in your browser** instead.
+
+<p>
+  <img src="docs/images/player-queue.png" width="260" alt="Player card with queue">
+  <img src="docs/images/player-compact-shortcuts.png" width="260" alt="Compact player with shortcuts">
+  <img src="docs/images/player-background.png" width="260" alt="Player with cover as background">
+</p>
+<p>
+  <img src="docs/images/library-albums.png" width="395" alt="Library card: albums">
+  <img src="docs/images/library-automation.png" width="395" alt="Library card: playlist with automation panel">
+</p>
+
+## Features
+
+- **Media player** `media_player.navidrome_jukebox`: play/pause, stop, next/previous, seek, volume,
+  title/artist/album/cover, queue, media browser and search (also used by Assist).
+- **Action `navidrome.play`**: play a playlist, album or artist **by name or id**, optionally
+  shuffled and at a set volume. This is ideal for "when we come home" automations.
+- **Player card** with a lot of layout options, shortcut buttons and a visual editor.
+- **Library card** to browse playlists, artists and albums and to search. It also shows the **id
+  and a ready-made automation** for every playlist, album and artist.
+- **Output: Jukebox or Browser**: play on the Navidrome server, or in the browser or app where
+  Home Assistant is open. The choice is per device.
+- Cards are **loaded automatically**. You don't need to add any extra resources.
+
+## Requirements
+
+- Home Assistant 2026.1 or newer (tested with 2026.11).
+- Navidrome 0.50 or newer with **jukebox mode** enabled and a working audio output.
+- A Navidrome user that may use the jukebox: an **admin**, or set `ND_JUKEBOX_ADMINONLY=false`.
+
+Example `docker-compose.yml` for Navidrome with jukebox mode:
+
+```yaml
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    ports:
+      - "4533:4533"
+    environment:
+      ND_JUKEBOX_ENABLED: "true"
+      # ND_JUKEBOX_ADMINONLY: "false"   # allow non-admin users
+      # ND_JUKEBOX_DEFAULT: "..."        # pick an audio device (see Navidrome docs)
+    devices:
+      - /dev/snd:/dev/snd                # give the container the sound card
+    volumes:
+      - ./data:/data
+      - /path/to/music:/music:ro
+```
+
+See the [Navidrome jukebox documentation](https://www.navidrome.org/docs/usage/features/jukebox/)
+for details.
+
+## Installation
+
+### HACS (recommended)
+
+1. Open **HACS** → menu (⋮) → **Custom repositories**.
+2. Add `https://github.com/poudenes/Navidrome-player-HA` with type **Integration**.
+3. Search for **Navidrome Jukebox**, open it and press **Download**.
+4. Restart Home Assistant.
+
+HACS shows a new version as an update once a new release is published.
+
+### Manual
+
+Copy `custom_components/navidrome` to `/config/custom_components/navidrome` and restart
+Home Assistant.
+
+## Configuration
+
+**Settings → Devices & services → Add integration → Navidrome Jukebox**, then enter:
+
+| Field | Example |
+|---|---|
+| Server URL | `http://192.168.1.20:4533` (the port defaults to 4533) |
+| Username / Password | a Navidrome user that may use the jukebox |
+| Verify SSL certificate | turn off for a self-signed certificate |
+
+After an update, refresh your browser once (Ctrl/Cmd + Shift + R). In the companion app, close
+and reopen the app.
+
+---
+
+## Player card
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+```
+
+Every option can also be set in the visual editor.
+
+### Options
+
+| Option | Values | Default | Description |
+|---|---|---|---|
+| `entity` | entity id | **required** | The Navidrome media player. |
+| `output` | `jukebox`, `browser` | `jukebox` | Default output for devices that have not picked one with the switch. |
+| `layout` | `auto`, `vertical`, `horizontal`, `compact` | `auto` | `auto` puts cover and text side by side when the card is wider than about 520 px. `compact` shows a small cover next to the title. |
+| `artwork` | `cover`, `background`, `none` | `cover` | `background` fills the whole card with the cover and puts the text on top. |
+| `info` | `full`, `short`, `scroll` | `full` | `short`: title and artist only, without album or state line. `scroll`: long titles slide. |
+| `accent` | `auto`, `theme`, any CSS colour | `auto` | `auto` takes the colour from the cover. Example: `"#ff9800"`. |
+| `backdrop` | `true` / `false` | `true` | Blurred cover behind the card. |
+| `group` | `true` / `false` | `false` | No card background or shadow, for use inside a stack. |
+| `height` | number (px) | auto | Fixed height. With the queue open, the player turns compact and the queue fills the space. |
+| `scale` | number | `1` | Make everything smaller or bigger, for example `0.85`. |
+| `queue_open` | `true` / `false` | `false` | Queue open when the card loads. |
+| `hide_when_idle` | `true` / `false` | `false` | Hide the card when nothing is playing. |
+| `artwork_tap` | `more-info`, `play_pause`, `none` | `more-info` | What tapping the cover does. |
+| `volume_stateless` | `true` / `false` | `false` | − / + buttons instead of a slider. |
+| `volume_step` | 1–25 | `5` | Step for the − / + buttons, in %. |
+| `max_volume` | 5–100 | `100` | Highest volume the card allows, in %. |
+| `jump_buttons` | `true` / `false` | `false` | Show buttons to jump back and forward. |
+| `jump_amount` | seconds | `10` | How far the jump buttons go. |
+| `shortcut_columns` | 1–6 | `3` | Columns for the shortcut buttons. |
+| `shortcuts` | list | – | Buttons that start something with one tap (see below). |
+| `hide` | object | – | Hide parts of the card (see below). |
+
+### `hide`
+
+All keys are `false` (shown) by default.
+
+| Key | Hides |
+|---|---|
+| `output` | The Jukebox / Browser switch |
+| `artwork` | The cover |
+| `state` | The line "Playing · 3 / 12" |
+| `title`, `artist`, `album` | That line of text |
+| `progress` | The progress bar and times |
+| `runtime` | Only the times under the progress bar |
+| `controls` | All buttons |
+| `shuffle`, `prev`, `play_pause`, `next` | One button |
+| `queue` | The queue button and the queue |
+| `volume` | The whole volume row |
+| `mute` | The speaker (mute) button |
+| `volume_level` | The number next to the volume slider |
+| `shortcuts` | The shortcut buttons |
+
+### Shortcuts
+
+Shortcut buttons appear under the player and also when nothing is playing. They follow the
+selected output (Jukebox or Browser). Each shortcut takes **one** of `playlist`, `album`, `artist`
+(name or id) or `random`.
+
+| Key | Description |
+|---|---|
+| `name` | Button label (default: the playlist, album or artist). |
+| `icon` | Any `mdi:` icon. |
+| `playlist` / `album` / `artist` | Name or id. For albums, `"Artist - Album"` also works. |
+| `random` | Number of random songs, for example `50`. |
+| `shuffle` | `true` to play in random order. |
+| `volume` | Set the volume (0–100) before playing. |
+| `enqueue` | `replace` (default), `add` or `next`. |
+
+### Examples
+
+The card with the queue (screenshot 1):
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+queue_open: true
+height: 690
+```
+
+Compact with shortcuts (screenshot 2):
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+layout: compact
+shortcut_columns: 2
+shortcuts:
+  - name: Coming home
+    icon: mdi:home-heart
+    playlist: Coming home      # or the playlist id
+    shuffle: true
+    volume: 30
+  - name: Chill evening
+    icon: mdi:sofa
+    playlist: Chill evening
+  - name: Queen
+    icon: mdi:crown
+    artist: Queen
+  - name: Surprise me
+    random: 50
+```
+
+Cover as background, with jump buttons and without the output switch (screenshot 3):
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+artwork: background
+jump_buttons: true
+hide:
+  output: true
+```
+
+A small player for a sidebar or stack:
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+layout: compact
+group: true
+info: scroll
+volume_stateless: true
+hide:
+  state: true
+  album: true
+```
+
+### Output: Jukebox or Browser
+
+The switch at the top of the player card chooses where the music plays:
+
+- **Jukebox**: on the Navidrome server (mpv), like any other media player in Home Assistant.
+- **Browser**: in the browser or app where this dashboard is open.
+
+The choice is remembered **per device**. Your phone can be on *Browser* while the wall tablet stays on
+*Jukebox*. The library card and the shortcuts follow the same choice. Switching pauses the other
+output, so you never hear both.
+
+How it works: Home Assistant streams the original audio file from Navidrome and passes it on
+(seeking works). The browser only gets **signed links** that are valid for 24 hours for the
+logged-in user. Your Navidrome password never reaches the browser. Because everything goes through
+Home Assistant, it also works away from home (for example through Nabu Casa).
+
+Good to know:
+- The browser queue lives in that browser tab. It keeps playing when you switch dashboards, but
+  stops when the tab is closed or reloaded.
+- On phones, playback may stop when the app goes to the background or the screen locks (iOS is
+  strict about this). Lock-screen controls work where the browser supports them.
+- Actions and automations always play on the **jukebox**.
+
+---
+
+## Library card
+
+```yaml
+type: custom:navidrome-library-card
+entity: media_player.navidrome_jukebox
+```
+
+| Option | Values | Default | Description |
+|---|---|---|---|
+| `entity` | entity id | **required** | The Navidrome media player. |
+| `start` | `playlists`, `artists`, `albums`, `search` | `albums` | Tab to open first. |
+| `album_list` | `newest`, `recent`, `frequent`, `starred`, `random`, `alphabeticalByName` | `newest` | Album list to show first. |
+| `height` | number (px) | `640` | Height of the card. The content scrolls inside it. |
+
+What you can do:
+- **Tabs** for playlists, artists, albums (recently added, recently played, most played, starred,
+  random, A–Z) and search.
+- **Tiles** have buttons to *play*, *add to queue* and *play next*.
+- **Album, playlist and artist pages** have *Play*, *Shuffle*, *Add to queue* and *Play next*.
+  Clicking a song plays the whole album or playlist from that song.
+- **The filter box** filters the list you are looking at.
+- **Automation** on an album, playlist or artist page shows its **id** and a ready-made
+  `navidrome.play` block with a copy button.
+
+Tip: give the player card and the library card the same `height` to make them line up side by side.
+
+---
+
+## Using `navidrome.play` in automations
+
+`navidrome.play` plays a playlist, album or artist on the jukebox. Give **one** of `playlist`,
+`album` or `artist`, by **name or id**.
+
+| Field | Required | Description |
+|---|---|---|
+| `playlist` | one of these | Playlist name or id. |
+| `album` | one of these | Album name, `"Artist - Album"`, or id. |
+| `artist` | one of these | Artist name or id. Plays all albums of the artist. |
+| `shuffle` | no | `true` to play in random order. Default `false`. |
+| `volume` | no | Set the volume (0–100) before playing. |
+| `enqueue` | no | `replace` (default), `add` (end of the queue) or `next` (after the current song). |
+
+**Names or ids?** Names are easy to read and are matched case-insensitively. A unique part of a name
+also works. Ids keep working when you rename a playlist. If a name matches more than one item, the
+action stops with a message that lists the ids to choose from, so it never plays the wrong thing.
+Find an id with the **Automation** button in the library card.
+
+### Play a playlist when you come home
+
+```yaml
+alias: Music when we come home
+triggers:
+  - trigger: state
+    entity_id: person.you          # or a group / zone.home count
+    to: home
+conditions:
+  - condition: time
+    after: "08:00:00"
+    before: "22:00:00"
+  - condition: state               # don't interrupt music that is already playing
+    entity_id: media_player.navidrome_jukebox
+    state: idle
+actions:
+  - action: navidrome.play
+    target:
+      entity_id: media_player.navidrome_jukebox
+    data:
+      playlist: Coming home
+      shuffle: true
+      volume: 30
+```
+
+### Wake up with an album
+
+```yaml
+alias: Morning album
+triggers:
+  - trigger: time
+    at: "07:00:00"
+conditions:
+  - condition: time
+    weekday: [mon, tue, wed, thu, fri]
+actions:
+  - action: navidrome.play
+    target:
+      entity_id: media_player.navidrome_jukebox
+    data:
+      album: "Norah Jones - Come Away with Me"
+      volume: 20
+```
+
+### Play by id (from the library card)
+
+```yaml
+action: navidrome.play
+target:
+  entity_id: media_player.navidrome_jukebox
+data:
+  playlist: "4fH2kq9ZpLx7Wm1Rt8Yc"   # Coming home
+  shuffle: true
+```
+
+### Use what was played
+
+The action returns what it played (`type`, `id`, `name`, `songs`, `shuffle`):
+
+```yaml
+actions:
+  - action: navidrome.play
+    target:
+      entity_id: media_player.navidrome_jukebox
+    data:
+      artist: Queen
+      shuffle: true
+    response_variable: played
+  - action: notify.mobile_app_phone
+    data:
+      message: >-
+        Now playing {{ played['media_player.navidrome_jukebox'].name }}
+        ({{ played['media_player.navidrome_jukebox'].songs }} songs)
+```
+
+### Other actions
+
+| Action | Fields | Description |
+|---|---|---|
+| `navidrome.play_random` | `count` (1–500, default 50), `enqueue` (true/false) | Play random songs, or add them to the queue. |
+| `navidrome.shuffle_queue` | – | Shuffle the jukebox queue. |
+| `navidrome.clear_queue` | – | Stop and empty the queue. |
+| `navidrome.remove_from_queue` | `index` (0-based) | Remove one song from the queue. |
+
+The standard `media_player.play_media` also works, with ids like `album:<id>`, `playlist:<id>`,
+`artist:<id>` or `song:<id>`:
+
+```yaml
+action: media_player.play_media
+target:
+  entity_id: media_player.navidrome_jukebox
+data:
+  media_content_type: music
+  media_content_id: "album:7bN3xQ2LmP9sTk4Vw6Hd"
+  enqueue: add
+```
+
+### Attributes
+
+Besides the usual media player attributes, the entity has `queue_index` (0-based) and
+`queue_size`.
+
+---
+
+## Notes
+
+- The jukebox API has no "insert". *Play next* rebuilds the queue and returns to the current
+  position, so you may hear a very short gap.
+- The jukebox state is polled every 5 seconds.
+- The jukebox only plays songs from the Navidrome library, not TTS or radio.
+- Cover art is fetched by Home Assistant, so your Navidrome credentials never reach the browser.
+
+## Versions
+
+This project uses [Semantic Versioning](https://semver.org). See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

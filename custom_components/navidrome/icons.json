@@ -1,0 +1,19 @@
+{
+  "services": {
+    "shuffle_queue": {
+      "service": "mdi:shuffle-variant"
+    },
+    "clear_queue": {
+      "service": "mdi:playlist-remove"
+    },
+    "remove_from_queue": {
+      "service": "mdi:playlist-minus"
+    },
+    "play_random": {
+      "service": "mdi:dice-multiple"
+    },
+    "play": {
+      "service": "mdi:play-box-multiple"
+    }
+  }
+}

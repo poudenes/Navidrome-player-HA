@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Verbinden met Navidrome",
+        "description": "Navidrome moet draaien met jukebox-modus aan (ND_JUKEBOX_ENABLED=true). Standaard mogen alleen admins de jukebox bedienen.",
+        "data": {
+          "url": "Server-URL",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "verify_ssl": "SSL-certificaat controleren"
+        },
+        "data_description": {
+          "url": "Bijvoorbeeld http://192.168.1.20:4533"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Navidrome opnieuw aanmelden",
+        "description": "Het wachtwoord van {username} werkt niet meer. Vul het nieuwe wachtwoord in.",
+        "data": {
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met Navidrome. Controleer de URL.",
+      "invalid_auth": "Verkeerde gebruikersnaam of wachtwoord.",
+      "jukebox_unavailable": "Verbonden, maar de jukebox is niet te gebruiken. Controleer of de jukebox-modus aan staat en of deze gebruiker admin is (of Jukebox.AdminOnly op false staat).",
+      "unknown": "Onverwachte fout, zie het logboek."
+    },
+    "abort": {
+      "already_configured": "Deze Navidrome-server en gebruiker zijn al ingesteld.",
+      "reauth_successful": "Opnieuw aanmelden gelukt."
+    }
+  },
+  "services": {
+    "shuffle_queue": {
+      "name": "Wachtrij shuffelen",
+      "description": "Zet de nummers in de jukebox-wachtrij in willekeurige volgorde."
+    },
+    "clear_queue": {
+      "name": "Wachtrij leegmaken",
+      "description": "Stopt het afspelen en maakt de jukebox-wachtrij leeg."
+    },
+    "remove_from_queue": {
+      "name": "Uit wachtrij verwijderen",
+      "description": "Verwijdert één nummer uit de jukebox-wachtrij.",
+      "fields": {
+        "index": {
+          "name": "Index",
+          "description": "Positie in de wachtrij, beginnend bij 0."
+        }
+      }
+    },
+    "play_random": {
+      "name": "Willekeurige nummers afspelen",
+      "description": "Speelt willekeurige nummers uit de Navidrome-bibliotheek.",
+      "fields": {
+        "count": {
+          "name": "Aantal",
+          "description": "Hoeveel nummers."
+        },
+        "enqueue": {
+          "name": "Aan wachtrij toevoegen",
+          "description": "Achteraan de wachtrij zetten in plaats van de wachtrij te vervangen."
+        }
+      }
+    },
+    "play": {
+      "name": "Afspelen",
+      "description": "Speelt een afspeellijst, album of artiest af op de Navidrome-jukebox. Geef er één op, met naam of ID (het ID staat in de Navidrome library card).",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of ID van de afspeellijst."
+        },
+        "album": {
+          "name": "Album",
+          "description": "Albumnaam, 'Artiest - Album', of ID."
+        },
+        "artist": {
+          "name": "Artiest",
+          "description": "Naam of ID van de artiest. Speelt alle albums van de artiest."
+        },
+        "shuffle": {
+          "name": "Shuffle",
+          "description": "Nummers in willekeurige volgorde afspelen."
+        },
+        "enqueue": {
+          "name": "Wachtrij",
+          "description": "Wachtrij vervangen, achteraan toevoegen of als volgende afspelen."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Zet het volume voor het afspelen (optioneel)."
+        }
+      }
+    }
+  },
+  "selector": {
+    "enqueue": {
+      "options": {
+        "replace": "Wachtrij vervangen",
+        "add": "Achteraan toevoegen",
+        "next": "Als volgende"
+      }
+    }
+  }
+}
