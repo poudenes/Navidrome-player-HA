@@ -15,6 +15,9 @@ You can also play the music **in your browser** instead.
   <img src="docs/images/player-background.png" width="260" alt="Player with cover as background">
 </p>
 <p>
+  <img src="docs/images/player-fade.png" width="395" alt="Player with artwork: fade">
+</p>
+<p>
   <img src="docs/images/library-albums.png" width="395" alt="Library card: albums">
   <img src="docs/images/library-automation.png" width="395" alt="Library card: playlist with automation panel">
 </p>
@@ -107,7 +110,8 @@ Every option can also be set in the visual editor.
 | `entity` | entity id | **required** | The Navidrome media player. |
 | `output` | `jukebox`, `browser` | `jukebox` | Default output for devices that have not picked one with the switch. |
 | `layout` | `auto`, `vertical`, `horizontal`, `compact` | `auto` | `auto` puts cover and text side by side when the card is wider than about 520 px. `compact` shows a small cover next to the title. |
-| `artwork` | `cover`, `background`, `none` | `cover` | `background` fills the whole card with the cover and puts the text on top. |
+| `artwork` | `cover`, `fade`, `background`, `none` | `cover` | `fade`: a small cover against the right edge that fades out to the left. `background`: the cover fills the whole card and the text sits on top. |
+| `artwork_size` | number (px) | `150` | Size of the cover with `artwork: fade` (at most 55% of the card width). |
 | `info` | `full`, `short`, `scroll` | `full` | `short`: title and artist only, without album or state line. `scroll`: long titles slide. |
 | `accent` | `auto`, `theme`, any CSS colour | `auto` | `auto` takes the colour from the cover. Example: `"#ff9800"`. |
 | `backdrop` | `true` / `false` | `true` | Blurred cover behind the card. |
@@ -205,6 +209,15 @@ artwork: background
 jump_buttons: true
 hide:
   output: true
+```
+
+Cover against the right edge, fading out to the left (screenshot 4):
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+artwork: fade
+artwork_size: 150
 ```
 
 A small player for a sidebar or stack:

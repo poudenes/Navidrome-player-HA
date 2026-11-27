@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.0.1";
+const ND_VERSION = "1.1.0";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -569,6 +569,7 @@ const ND_PLAYER_LABELS = {
   accent: "Accent colour",
   height: "Height in px (empty = automatic)",
   scale: "Scale",
+  artwork_size: "Artwork size for fade (px)",
   backdrop: "Blurred cover behind the card",
   group: "No card background (for stacks)",
   hide_when_idle: "Hide the card when nothing plays",
@@ -626,7 +627,7 @@ class NavidromePlayerCard extends NdBase {
           name: "",
           schema: [
             { name: "layout", selector: sel(["auto", "vertical", "horizontal", "compact"]) },
-            { name: "artwork", selector: sel(["cover", "background", "none"]) },
+            { name: "artwork", selector: sel(["cover", "fade", "background", "none"]) },
             { name: "info", selector: sel(["full", "short", "scroll"]) },
             {
               name: "accent",
@@ -634,6 +635,7 @@ class NavidromePlayerCard extends NdBase {
             },
             { name: "height", selector: { number: { min: 150, max: 1400, step: 10, mode: "box" } } },
             { name: "scale", selector: { number: { min: 0.6, max: 1.6, step: 0.05, mode: "box" } } },
+            { name: "artwork_size", selector: { number: { min: 60, max: 400, step: 5, mode: "box" } } },
           ],
         },
         {
@@ -920,7 +922,8 @@ class NavidromePlayerCard extends NdBase {
       c.artwork_tap === "none" ? "no-tap" : "",
       ...Object.entries(c.hide).filter(([, v]) => v).map(([k]) => `hide-${k}`),
     ].filter(Boolean);
-    const style = [height ? `--nd-height:${height}px` : "", scale !== 1 ? `zoom:${scale}` : "", `--nd-sc-cols:${Math.min(6, Math.max(1, Number(c.shortcut_columns) || 3))}`]
+    const artSize = Math.min(400, Math.max(60, Number(c.artwork_size) || 150));
+    const style = [height ? `--nd-height:${height}px` : "", scale !== 1 ? `zoom:${scale}` : "", `--nd-art-size:${artSize}px`, `--nd-sc-cols:${Math.min(6, Math.max(1, Number(c.shortcut_columns) || 3))}`]
       .filter(Boolean)
       .join(";");
 
@@ -929,6 +932,7 @@ class NavidromePlayerCard extends NdBase {
       <ha-card class="${classes.join(" ")}" style="${style}">
         <div class="backdrop"></div>
         <div class="shade"></div>
+        <div class="fade-art"></div>
         <div class="content">
           <div class="output-bar">
             <div class="output-seg">
@@ -1273,6 +1277,7 @@ class NavidromePlayerCard extends NdBase {
     const img = this.$("img.cover");
     const fallback = this.$(".cover-fallback");
     const backdrop = this.$(".backdrop");
+    const fadeArt = this.$(".fade-art");
     // The proxy URL carries a rotating token; compare without it to avoid flicker.
     const base = url ? url.replace(/([?&])token=[^&]*&?/, "$1") : null;
     if (base && base === this._coverBase) return;
@@ -1281,6 +1286,7 @@ class NavidromePlayerCard extends NdBase {
       img.hidden = true;
       fallback.hidden = false;
       backdrop.style.backgroundImage = "";
+      fadeArt.style.backgroundImage = "";
       if (this._config.accent === "auto") this._applyAccent(null);
       return;
     }
@@ -1294,6 +1300,7 @@ class NavidromePlayerCard extends NdBase {
     };
     img.src = url;
     backdrop.style.backgroundImage = `url("${url}")`;
+    fadeArt.style.backgroundImage = `url("${url}")`;
     if (this._config.accent === "auto") {
       ndAccentFromImage(url).then((rgb) => {
         if (this._coverBase === base) this._applyAccent(rgb);
@@ -1525,6 +1532,27 @@ NavidromePlayerCard.css = `
   ha-card.group { background: none; box-shadow: none; border: none; }
   .group .content { padding: 8px 4px; }
   .group .shade, .group:not(.art-background) .backdrop { display: none; }
+
+  /* artwork: fade – small cover against the right edge, fading out to the left (and bottom) */
+  .fade-art { display: none; }
+  .art-fade .fade-art {
+    display: block; position: absolute; top: 0; right: 0; z-index: 0; pointer-events: none;
+    width: min(var(--nd-art-size, 150px), 55%); aspect-ratio: 1;
+    background-size: cover; background-position: center; transition: opacity .4s;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 85%),
+      linear-gradient(to bottom, #000 60%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 85%),
+      linear-gradient(to bottom, #000 60%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .art-fade.is-idle .fade-art, .hide-artwork .fade-art { display: none; }
+  .art-fade .cover-wrap { display: none !important; }
+  .art-fade .main { align-items: stretch; }
+  .art-fade .meta { text-align: left; padding-right: calc(min(var(--nd-art-size, 150px), 55%) * .5); }
+  .art-fade .output-bar { justify-content: flex-start; margin: -8px 0 6px -8px; }
+  .compact.art-fade .main { grid-template-columns: minmax(0, 1fr); }
+  .compact.art-fade .meta { grid-column: 1; }
 
   /* artwork: none */
   .art-none .cover-wrap { display: none !important; }

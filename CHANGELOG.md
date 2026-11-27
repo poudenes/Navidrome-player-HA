@@ -7,6 +7,13 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR**: new features, backwards compatible.
 - **PATCH**: bug fixes.
 
+## [1.1.0] - 2026-11-27
+
+### Added
+- Player card: `artwork: fade`. A small cover sits against the right edge and fades out to the
+  left (and softly at the bottom), with the text on top.
+- Player card: `artwork_size` (px) sets the size of the faded cover (default 150).
+
 ## [1.0.1] - 2026-11-26
 
 ### Added
