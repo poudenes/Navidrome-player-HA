@@ -126,6 +126,9 @@ Every option can also be set in the visual editor.
 | `max_volume` | 5–100 | `100` | Highest volume the card allows, in %. |
 | `jump_buttons` | `true` / `false` | `false` | Show buttons to jump back and forward. |
 | `jump_amount` | seconds | `10` | How far the jump buttons go. |
+| `volume_up_action` | action | – | Your own action for the + button, for example an amplifier (see below). |
+| `volume_down_action` | action | – | Your own action for the − button. |
+| `volume_mute_action` | action | – | Optional: your own action for the speaker button. |
 | `shortcut_columns` | 1–6 | `3` | Columns for the shortcut buttons. |
 | `shortcuts` | list | – | Buttons that start something with one tap (see below). |
 | `hide` | object | – | Hide parts of the card (see below). |
@@ -262,6 +265,62 @@ hide:
   state: true
   album: true
 ```
+
+### Volume of your amplifier
+
+Does the jukebox play through an amplifier that you control with a remote (Harmony, Broadlink,
+IR, …)? Then let the volume buttons control the amplifier instead of the jukebox. As soon as
+`volume_up_action` or `volume_down_action` is set, the volume row shows **− / +** buttons that run
+your actions. The speaker button runs `volume_mute_action` if you set one, and otherwise does
+nothing. The actions are standard Home Assistant card actions (the same as `tap_action` in other
+cards), and the visual editor has the usual action pickers for them under *Volume & seeking*.
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+volume_up_action:
+  action: perform-action
+  perform_action: remote.send_command
+  target:
+    entity_id: remote.logitech_harmony
+  data:
+    device: Yamaha
+    command: VolumeUp
+    num_repeats: 5
+    delay_secs: 0.1
+volume_down_action:
+  action: perform-action
+  perform_action: remote.send_command
+  target:
+    entity_id: remote.logitech_harmony
+  data:
+    device: Yamaha
+    command: VolumeDown
+    num_repeats: 5
+    delay_secs: 0.1
+```
+
+The short form with `tap_action` works too, including the older `call-service` style:
+
+```yaml
+volume:
+  up:
+    tap_action:
+      action: call-service
+      service: remote.send_command
+      target: {entity_id: remote.logitech_harmony}
+      data: {device: Yamaha, command: VolumeUp, num_repeats: 5, delay_secs: 0.1}
+  down:
+    tap_action:
+      action: call-service
+      service: remote.send_command
+      target: {entity_id: remote.logitech_harmony}
+      data: {device: Yamaha, command: VolumeDown, num_repeats: 5, delay_secs: 0.1}
+```
+
+These actions are only used with the **Jukebox** output. With **Browser** output, the card shows the
+normal slider for the browser volume. In `layout: bar`, the − / + buttons appear after the
+progress bar.
 
 ### Output: Jukebox or Browser
 

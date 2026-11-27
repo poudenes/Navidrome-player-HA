@@ -7,6 +7,17 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR**: new features, backwards compatible.
 - **PATCH**: bug fixes.
 
+## [1.3.0] - 2026-11-27
+
+### Added
+- Player card: custom volume actions `volume_up_action`, `volume_down_action` and
+  `volume_mute_action`, for example to control an amplifier through a remote. They accept every
+  standard card action (`perform-action`, `call-service`, `navigate`, `url`, `more-info`, …) and
+  are in the visual editor as action pickers. The short form
+  `volume: {up: {tap_action: …}, down: …}` works too. When set, the volume row shows − / +
+  buttons that run your actions. This applies to the jukebox output only; browser output keeps
+  the normal volume slider.
+
 ## [1.2.0] - 2026-11-27
 
 ### Added
