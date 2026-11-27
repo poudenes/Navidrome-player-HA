@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import (
     CONF_PASSWORD,
     CONF_URL,
@@ -22,6 +19,7 @@ from homeassistant.loader import async_get_integration
 
 from .api import NavidromeAuthError, NavidromeClient, NavidromeError
 from .browser import async_setup_browser
+from .cards import NavidromeCardsView
 from .const import CARD_URL_BASE, DOMAIN
 from .coordinator import NavidromeConfigEntry, NavidromeCoordinator
 
@@ -31,10 +29,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the Lovelace cards and load them in the frontend automatically."""
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL_BASE, str(Path(__file__).parent / "www"), False)]
-    )
-    # The version from manifest.json makes browsers load new cards after an update.
+    hass.http.register_view(NavidromeCardsView())
+    # The version from manifest.json in the URL; the view itself sends no-cache,
+    # so even before a restart a normal refresh picks up updated cards.
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{CARD_URL_BASE}/navidrome-cards.js?v={version}")
     async_setup_browser(hass)

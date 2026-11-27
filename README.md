@@ -89,8 +89,17 @@ Home Assistant.
 | Username / Password | a Navidrome user that may use the jukebox |
 | Verify SSL certificate | turn off for a self-signed certificate |
 
-After an update, refresh your browser once (Ctrl/Cmd + Shift + R). In the companion app, close
-and reopen the app.
+### Updating: is a restart needed?
+
+The [changelog](CHANGELOG.md) and every release note say **"Restart needed: yes/no"**:
+
+- **yes**: the integration code changed. Restart Home Assistant after the update.
+- **no**: only the dashboard cards changed. A normal browser refresh is enough (pull down to
+  refresh in the companion app). Home Assistant's Marketplace or HACS still suggests a restart,
+  because the cards ship inside the integration. You can skip it.
+
+The cards are served with `Cache-Control: no-cache`, so the browser checks for a new version on
+every page load. A hard refresh is not needed.
 
 ---
 

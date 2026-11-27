@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   version:
-    name: Tag matches manifest version
+    name: Tag matches versions, notes say if a restart is needed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,3 +20,10 @@ jobs:
           cards=$(sed -n 's/^const ND_VERSION = "\(.*\)";/\1/p' custom_components/navidrome/www/navidrome-cards.js)
           echo "tag=$tag manifest=$manifest cards=$cards"
           test "$tag" = "$manifest" && test "$tag" = "$cards"
+      - name: Changelog and release notes mention the restart
+        env:
+          BODY: ${{ github.event.release.body }}
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          grep -A3 "^## \[$tag\]" CHANGELOG.md | grep -q "Restart needed:" || { echo "CHANGELOG entry for $tag lacks 'Restart needed:'"; exit 1; }
+          echo "$BODY" | grep -q "Restart needed:" || { echo "Release notes lack 'Restart needed:'"; exit 1; }

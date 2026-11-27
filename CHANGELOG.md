@@ -7,7 +7,28 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR**: new features, backwards compatible.
 - **PATCH**: bug fixes.
 
+Every version says whether Home Assistant needs a **restart**:
+- **Restart needed: yes**: the integration's Python code changed. Restart Home Assistant after
+  the update.
+- **Restart needed: no**: only the dashboard cards changed. Refreshing the browser is enough.
+  The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
+  You can skip it.
+
+## [1.3.1] - 2026-11-27
+
+**Restart needed: yes** (one last time; it is needed for this change)
+
+### Changed
+- The cards are served with `Cache-Control: no-cache`. Browsers check for a new version on every
+  page load (a quick "not modified" when nothing changed). From now on, a normal refresh is
+  enough after a cards-only update: no restart and no hard refresh.
+
+### Docs
+- The changelog and release notes say for every version whether a restart is needed.
+
 ## [1.3.0] - 2026-11-27
+
+**Restart needed: no** (cards only; hard refresh with Ctrl/Cmd + Shift + R)
 
 ### Added
 - Player card: custom volume actions `volume_up_action`, `volume_down_action` and
@@ -20,6 +41,8 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 ## [1.2.0] - 2026-11-27
 
+**Restart needed: no** (cards only; hard refresh with Ctrl/Cmd + Shift + R)
+
 ### Added
 - Player card: `layout: bar`. One slim row (about 100 px high) with the output switch, the
   controls, the progress bar, then title/artist/album stacked, and the cover on the far right.
@@ -29,12 +52,16 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 ## [1.1.0] - 2026-11-27
 
+**Restart needed: no** (cards only; hard refresh with Ctrl/Cmd + Shift + R)
+
 ### Added
 - Player card: `artwork: fade`. A small cover sits against the right edge and fades out to the
   left (and softly at the bottom), with the text on top.
 - Player card: `artwork_size` (px) sets the size of the faded cover (default 150).
 
 ## [1.0.1] - 2026-11-26
+
+**Restart needed: yes** (the icon is picked up when Home Assistant loads the integration)
 
 ### Added
 - Integration icon (`custom_components/navidrome/brand/`), shown on the integrations page
@@ -43,6 +70,8 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 ## [1.0.0] - 2026-11-26
 
 First public release, installable through HACS.
+
+**Restart needed: yes**
 
 ### Integration
 - `media_player` entity for the Navidrome **jukebox** (play/pause, stop, next/previous, seek,
