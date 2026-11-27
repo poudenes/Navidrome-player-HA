@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.4.0";
+const ND_VERSION = "1.4.1";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -2627,13 +2627,13 @@ if (!window.customCards.some((c) => c.type === "navidrome-player-card")) {
     {
       type: "navidrome-player-card",
       name: "Navidrome Player",
-      description: "Now playing with cover art, controls, volume and the jukebox queue.",
+      description: `Now playing with cover art, controls, volume and the jukebox queue. · v${ND_VERSION}`,
       preview: true,
     },
     {
       type: "navidrome-library-card",
       name: "Navidrome Library",
-      description: "Browse playlists, artists and albums and search your Navidrome library.",
+      description: `Browse playlists, artists and albums and search your Navidrome library. · v${ND_VERSION}`,
       preview: false,
     }
   );

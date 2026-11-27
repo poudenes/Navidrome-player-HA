@@ -14,6 +14,14 @@ Every version says whether Home Assistant needs a **restart**:
   The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
   You can skip it.
 
+## [1.4.1] - 2026-11-27
+
+**Restart needed: no** (cards only; a normal browser refresh is enough)
+
+### Changed
+- The card picker shows the card version (for example "· v1.4.1") in the description of both
+  cards, so you can see which version your browser has loaded.
+
 ## [1.4.0] - 2026-11-27
 
 **Restart needed: no** (cards only; a normal browser refresh is enough)
