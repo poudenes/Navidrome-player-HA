@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.3.1";
+const ND_VERSION = "1.4.0";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -41,6 +41,10 @@ const ND_TEXT = {
     error: "Something went wrong",
     more: "more",
     automation: "Automation",
+    volume: "Volume",
+    amplifier: "Amplifier",
+    vol_switch_hint: "Tap: switch between amplifier and jukebox volume",
+    vol_mute_hint: "Hold: mute",
     automation_hint: "Use this in an automation or script. The name works too instead of the id.",
     copy: "Copy",
     copied: "Copied",
@@ -79,6 +83,10 @@ const ND_TEXT = {
     error: "Er ging iets mis",
     more: "meer",
     automation: "Automatisering",
+    volume: "Volume",
+    amplifier: "Versterker",
+    vol_switch_hint: "Tik: wissel tussen versterker en jukebox-volume",
+    vol_mute_hint: "Vasthouden: dempen",
     automation_hint: "Gebruik dit in een automatisering of script. In plaats van het ID mag je ook de naam gebruiken.",
     copy: "Kopiëren",
     copied: "Gekopieerd",
@@ -582,7 +590,8 @@ const ND_PLAYER_LABELS = {
   jump_buttons: "Show jump buttons (−/+ seconds)",
   volume_up_action: "Volume + action (e.g. your amplifier; jukebox output only)",
   volume_down_action: "Volume − action",
-  volume_mute_action: "Mute action (optional)",
+  volume_mute_action: "Mute action (optional, long-press the speaker icon)",
+  volume_switch: "Tap the speaker icon to switch between your actions and the jukebox slider",
   shortcut_columns: "Shortcut columns",
   shortcuts: "Shortcuts",
   hide: "Hide",
@@ -664,6 +673,7 @@ class NavidromePlayerCard extends NdBase {
             { name: "volume_up_action", selector: { ui_action: { default_action: "none" } } },
             { name: "volume_down_action", selector: { ui_action: { default_action: "none" } } },
             { name: "volume_mute_action", selector: { ui_action: { default_action: "none" } } },
+            { name: "volume_switch", selector: { boolean: {} } },
             {
               type: "grid",
               name: "",
@@ -746,6 +756,12 @@ class NavidromePlayerCard extends NdBase {
       mute: pickAction("volume_mute_action", "mute"),
     };
     this._extVolume = !!(this._volActions.up || this._volActions.down);
+    // Which volume the − / + row controls on this device: "ext" (your actions) or "native" (jukebox slider).
+    try {
+      this._volMode = localStorage.getItem(`navidrome-volmode:${config.entity}`) || "ext";
+    } catch (err) {
+      this._volMode = "ext";
+    }
     // layout: bar is meant to be slim: no volume row unless asked for (or actions are set).
     if (config.layout === "bar" && !(config.hide && "volume" in config.hide) && !this._extVolume) hide.volume = true;
     // Options from earlier versions.
@@ -769,6 +785,7 @@ class NavidromePlayerCard extends NdBase {
       volume_step: 5,
       max_volume: 100,
       jump_amount: 10,
+      volume_switch: true,
       scale: 1,
       shortcut_columns: 3,
       shortcuts: [],
@@ -807,12 +824,19 @@ class NavidromePlayerCard extends NdBase {
       this._render();
     };
     window.addEventListener("navidrome-output-changed", this._onOutput);
+    this._onVolMode = (ev) => {
+      if (!this._config || ev.detail.entity !== this._config.entity || ev.detail.mode === this._volMode) return;
+      this._volMode = ev.detail.mode;
+      this._render();
+    };
+    window.addEventListener("navidrome-volmode-changed", this._onVolMode);
     this._subscribePlayer();
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
     window.removeEventListener("navidrome-output-changed", this._onOutput);
+    window.removeEventListener("navidrome-volmode-changed", this._onVolMode);
     if (this._bpSub) this._bpSub.player.removeEventListener("change", this._bpSub.fn);
     this._bpSub = null;
   }
@@ -1086,7 +1110,7 @@ class NavidromePlayerCard extends NdBase {
     });
     const step = (Number(c.volume_step) || 5) / 100;
     const current = () => this._vm().volume || 0;
-    const useExt = () => this._extVolume && !this._isBrowser;
+    const useExt = () => this._useExtVolume;
     $(".vol-minus").addEventListener("click", (ev) => {
       if (useExt()) return this._runAction(this._volActions.down, ev.currentTarget);
       this._setVolume(Math.round((current() - step) * 100) / 100);
@@ -1095,9 +1119,35 @@ class NavidromePlayerCard extends NdBase {
       if (useExt()) return this._runAction(this._volActions.up, ev.currentTarget);
       this._setVolume(Math.round((current() + step) * 100) / 100);
     });
-    $(".vol-icon").addEventListener("click", (ev) => {
-      // With custom actions the jukebox volume is not used, so only a mute action does something here.
-      if (useExt()) return this._volActions.mute ? this._runAction(this._volActions.mute, ev.currentTarget) : undefined;
+    // Speaker icon: with custom volume actions, a tap switches between your actions and the
+    // jukebox slider and a long press runs the mute action. Without them it mutes the jukebox.
+    const volIcon = $(".vol-icon");
+    let pressTimer = null;
+    let longPressed = false;
+    volIcon.addEventListener("pointerdown", () => {
+      longPressed = false;
+      if (!this._canExtVolume || !this._volActions.mute) return;
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        this._runAction(this._volActions.mute, volIcon);
+      }, 600);
+    });
+    const cancelPress = () => clearTimeout(pressTimer);
+    volIcon.addEventListener("pointerup", cancelPress);
+    volIcon.addEventListener("pointerleave", cancelPress);
+    volIcon.addEventListener("contextmenu", (ev) => {
+      if (this._canExtVolume) ev.preventDefault();
+    });
+    volIcon.addEventListener("click", (ev) => {
+      // The click that ends a long press is not a tap.
+      if (longPressed) {
+        longPressed = false;
+        return;
+      }
+      if (this._canExtVolume) {
+        if (c.volume_switch !== false) return this._toggleVolumeMode();
+        return this._volActions.mute ? this._runAction(this._volActions.mute, ev.currentTarget) : undefined;
+      }
       const vol = current();
       if (vol > 0) {
         this._lastVol = vol;
@@ -1143,6 +1193,30 @@ class NavidromePlayerCard extends NdBase {
     this._applyStaticAccent();
     this._subscribePlayer();
     this._built = true;
+  }
+
+  /** Custom volume actions are available on this output (jukebox only). */
+  get _canExtVolume() {
+    return this._extVolume && !this._isBrowser;
+  }
+
+  /** The volume row currently runs the custom actions (not the jukebox slider). */
+  get _useExtVolume() {
+    return this._canExtVolume && (this._config.volume_switch === false || this._volMode !== "native");
+  }
+
+  _toggleVolumeMode() {
+    this._volMode = this._volMode === "native" ? "ext" : "native";
+    try {
+      localStorage.setItem(`navidrome-volmode:${this._config.entity}`, this._volMode);
+    } catch (err) {
+      /* private mode */
+    }
+    this.toast(this._volMode === "native" ? `${this.t("volume")}: Jukebox` : `${this.t("volume")}: ${this.t("amplifier")}`);
+    window.dispatchEvent(
+      new CustomEvent("navidrome-volmode-changed", { detail: { entity: this._config.entity, mode: this._volMode } })
+    );
+    this._render();
   }
 
   /** Let Home Assistant run a standard card action (perform-action, call-service, navigate, ...). */
@@ -1236,7 +1310,7 @@ class NavidromePlayerCard extends NdBase {
   _setVolumeLabel(vol) {
     this.$(".vol-val").textContent = `${Math.round(vol * 100)}`;
     let icon = vol === 0 ? "mdi:volume-off" : vol < 0.35 ? "mdi:volume-low" : vol < 0.7 ? "mdi:volume-medium" : "mdi:volume-high";
-    if (this._extVolume && !this._isBrowser) icon = this._volActions.mute ? "mdi:volume-mute" : "mdi:speaker";
+    if (this._useExtVolume) icon = "mdi:speaker";
     this.$(".vol-icon ha-icon").setAttribute("icon", icon);
     this.$(".slider").style.setProperty("--val", `${(vol / this._maxVol) * 100}%`);
   }
@@ -1253,12 +1327,15 @@ class NavidromePlayerCard extends NdBase {
     const { unavailable, idle } = vm;
     const queueShown = !c.hide.queue && this._queueOpen && !idle && !unavailable;
     card.classList.toggle("out-browser", browser);
-    card.classList.toggle("ext-volume", this._extVolume && !browser);
+    card.classList.toggle("ext-volume", this._useExtVolume);
+    card.classList.toggle("vol-switch", this._canExtVolume && c.volume_switch !== false);
     card.classList.toggle("ext-mute", !!this._volActions.mute);
-    if (this._extVolume && !browser) {
-      $(".vol-minus").disabled = !this._volActions.down;
-      $(".vol-plus").disabled = !this._volActions.up;
-    }
+    $(".vol-icon").title = this._canExtVolume
+      ? `${c.volume_switch !== false ? this.t("vol_switch_hint") : ""}${this._volActions.mute ? ` · ${this.t("vol_mute_hint")}` : ""}`
+      : "";
+    const extNow = this._useExtVolume;
+    $(".vol-minus").disabled = extNow && !this._volActions.down;
+    $(".vol-plus").disabled = extNow && !this._volActions.up;
     this.shadowRoot.querySelectorAll(".out-btn").forEach((b) => b.classList.toggle("on", b.dataset.out === (browser ? "browser" : "jukebox")));
 
     // Hide the whole card when nothing plays (but never in the card editor).
@@ -1526,7 +1603,9 @@ NavidromePlayerCard.css = `
   .ext-volume .slider, .ext-volume .vol-val { display: none; }
   .ext-volume .vol-minus, .ext-volume .vol-plus { display: inline-flex; width: 44px; }
   .ext-volume .volume { justify-content: center; gap: 10px; }
-  .ext-volume:not(.ext-mute) .vol-icon { pointer-events: none; }
+  .ext-volume:not(.ext-mute):not(.vol-switch) .vol-icon { pointer-events: none; }
+  .vol-switch .vol-icon { color: var(--nd-accent); background: rgba(var(--nd-accent-rgb), .12); }
+  .vol-switch .vol-icon:hover { background: rgba(var(--nd-accent-rgb), .24); }
   .ext-volume .vol-minus, .ext-volume .vol-plus { border-radius: 18px; }
   .layout-bar.ext-volume .volume { flex: 0 0 auto; min-width: 0; }
   .pulse { animation: nd-pulse .35s ease-out; }

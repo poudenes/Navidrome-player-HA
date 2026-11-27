@@ -14,6 +14,20 @@ Every version says whether Home Assistant needs a **restart**:
   The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
   You can skip it.
 
+## [1.4.0] - 2026-11-27
+
+**Restart needed: no** (cards only; a normal browser refresh is enough)
+
+### Added
+- Player card: with custom volume actions, **tap the speaker icon** to switch between your actions
+  (− / +, for example the amplifier) and the normal jukebox volume slider. The choice is remembered
+  per device and all player cards for the same entity follow it. `volume_switch: false` turns
+  switching off.
+
+### Changed
+- `volume_mute_action` now runs on a **long press** of the speaker icon (a tap switches the
+  volume mode). With `volume_switch: false`, a tap runs it as before.
+
 ## [1.3.1] - 2026-11-27
 
 **Restart needed: yes** (one last time; it is needed for this change)

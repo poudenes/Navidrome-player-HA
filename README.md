@@ -137,7 +137,8 @@ Every option can also be set in the visual editor.
 | `jump_amount` | seconds | `10` | How far the jump buttons go. |
 | `volume_up_action` | action | – | Your own action for the + button, for example an amplifier (see below). |
 | `volume_down_action` | action | – | Your own action for the − button. |
-| `volume_mute_action` | action | – | Optional: your own action for the speaker button. |
+| `volume_mute_action` | action | – | Optional: your own mute action. Long-press the speaker button to run it. |
+| `volume_switch` | `true` / `false` | `true` | With custom volume actions, tap the speaker button to switch between your actions and the jukebox volume slider. |
 | `shortcut_columns` | 1–6 | `3` | Columns for the shortcut buttons. |
 | `shortcuts` | list | – | Buttons that start something with one tap (see below). |
 | `hide` | object | – | Hide parts of the card (see below). |
@@ -280,9 +281,16 @@ hide:
 Does the jukebox play through an amplifier that you control with a remote (Harmony, Broadlink,
 IR, …)? Then let the volume buttons control the amplifier instead of the jukebox. As soon as
 `volume_up_action` or `volume_down_action` is set, the volume row shows **− / +** buttons that run
-your actions. The speaker button runs `volume_mute_action` if you set one, and otherwise does
-nothing. The actions are standard Home Assistant card actions (the same as `tap_action` in other
-cards), and the visual editor has the usual action pickers for them under *Volume & seeking*.
+your actions. The actions are standard Home Assistant card actions (the same as `tap_action` in
+other cards), and the visual editor has the usual action pickers for them under *Volume & seeking*.
+
+The **speaker button** (shown in the accent colour) switches modes:
+- **Tap**: switch between your actions (− / +) and the normal jukebox volume slider. The choice is
+  remembered per device, and every player card for the same entity follows it.
+- **Long press**: run `volume_mute_action`, if you set one.
+
+With `volume_switch: false` the row always uses your actions, and a tap on the speaker button runs
+the mute action.
 
 ```yaml
 type: custom:navidrome-player-card
