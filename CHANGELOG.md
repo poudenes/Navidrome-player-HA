@@ -7,6 +7,15 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 - **MINOR**: new features, backwards compatible.
 - **PATCH**: bug fixes.
 
+## [1.2.0] - 2026-11-27
+
+### Added
+- Player card: `layout: bar`. One slim row (about 100 px high) with the output switch, the
+  controls, the progress bar, then title/artist/album stacked, and the cover on the far right.
+  Made for a *Panel* view with the library card underneath. On narrow screens the parts wrap
+  onto two or three lines. The volume row is hidden by default in this layout
+  (`hide: {volume: false}` shows it).
+
 ## [1.1.0] - 2026-11-27
 
 ### Added

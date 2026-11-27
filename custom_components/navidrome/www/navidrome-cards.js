@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.1.0";
+const ND_VERSION = "1.2.0";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -626,7 +626,7 @@ class NavidromePlayerCard extends NdBase {
           type: "grid",
           name: "",
           schema: [
-            { name: "layout", selector: sel(["auto", "vertical", "horizontal", "compact"]) },
+            { name: "layout", selector: sel(["auto", "vertical", "horizontal", "compact", "bar"]) },
             { name: "artwork", selector: sel(["cover", "fade", "background", "none"]) },
             { name: "info", selector: sel(["full", "short", "scroll"]) },
             {
@@ -725,6 +725,8 @@ class NavidromePlayerCard extends NdBase {
   setConfig(config) {
     if (!config || !config.entity) throw new Error("Please set an entity");
     const hide = { ...ND_HIDE_DEFAULTS, ...((config && config.hide) || {}) };
+    // layout: bar is meant to be slim: no volume row unless asked for.
+    if (config.layout === "bar" && !(config.hide && "volume" in config.hide)) hide.volume = true;
     // Options from earlier versions.
     if (config.show_volume === false) hide.volume = true;
     if (config.show_queue === false) hide.queue = true;
@@ -1212,7 +1214,7 @@ class NavidromePlayerCard extends NdBase {
     card.classList.toggle("is-idle", idle || unavailable);
     card.classList.toggle("is-playing", vm.playing);
     card.classList.toggle("show-queue", queueShown);
-    card.classList.toggle("compact", c.layout === "compact" || (!!Number(c.height) && queueShown));
+    card.classList.toggle("compact", c.layout === "compact" || (c.layout !== "bar" && !!Number(c.height) && queueShown));
 
     $(".idle-title").textContent = unavailable ? this.t("unavailable") : this.t("nothing");
     $(".idle-sub").textContent = unavailable ? (st ? st.entity_id : c.entity) : this.t("nothing_sub");
@@ -1610,6 +1612,59 @@ NavidromePlayerCard.css = `
   .layout-compact .controls .prev, .layout-compact .controls .next { width: 40px; height: 40px; --mdc-icon-size: 26px; }
   .compact .queue { margin-top: 12px; }
   .compact .shortcuts { margin-top: 12px; }
+
+  /* layout: bar – one slim row: [output] [controls] [progress] [volume] [title/artist/album] [cover] */
+  .layout-bar .content { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; padding: 10px 14px; }
+  .layout-bar .output-bar { order: 0; margin: 0; }
+  .layout-bar .out-btn span { display: none; }
+  .layout-bar .out-btn { padding: 0 8px; }
+  .layout-bar .main {
+    order: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 16px;
+  }
+  .layout-bar .idle, .layout-bar .shortcuts, .layout-bar .queue { order: 2; flex-basis: 100%; }
+  .layout-bar .side { display: contents; }
+  .layout-bar .controls { order: 1; flex: none; gap: 2px; justify-content: flex-start; margin: 0; }
+  .layout-bar .controls .icon-btn { width: 36px; height: 36px; --mdc-icon-size: 22px; }
+  .layout-bar .controls .prev, .layout-bar .controls .next { width: 38px; height: 38px; --mdc-icon-size: 26px; }
+  .layout-bar .play { width: 44px; height: 44px; --mdc-icon-size: 26px; margin: 0 4px; box-shadow: 0 4px 14px -4px rgba(var(--nd-accent-rgb), .8); }
+  .layout-bar .progress { order: 2; flex: 1 1 160px; min-width: 120px; display: flex; align-items: center; gap: 10px; }
+  .layout-bar .times { display: contents; }
+  .layout-bar .pos { order: 0; } .layout-bar .bar { order: 1; flex: 1; } .layout-bar .dur { order: 2; }
+  .layout-bar .pos, .layout-bar .dur { font-size: 12px; color: var(--nd-muted); font-variant-numeric: tabular-nums; }
+  .layout-bar.hide-runtime .pos, .layout-bar.hide-runtime .dur { display: none; }
+  .layout-bar .volume { order: 3; flex: 0 1 180px; min-width: 120px; gap: 4px; }
+  .layout-bar .slider { min-width: 0; width: 100%; }
+  .layout-bar .meta { order: 4; flex: 0 1 260px; min-width: 120px; text-align: left; }
+  .layout-bar .eyebrow { font-size: 10px; margin-bottom: 2px; min-height: 0; }
+  .layout-bar .title { display: block; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layout-bar .artist { font-size: 13px; margin-top: 1px; }
+  .layout-bar .album { font-size: 12px; margin-top: 0; }
+  .layout-bar .cover-wrap { order: 5; width: 64px; flex: none; align-self: center; }
+  .layout-bar .cover { border-radius: 8px; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .5); }
+  .layout-bar .cover-fallback { --mdc-icon-size: 28px; }
+  .layout-bar.art-background:not(.compact):not(.fixed) .main, .layout-bar.art-background .main { min-height: 0; justify-content: normal; }
+  .layout-bar .queue { margin-top: 10px; }
+  .layout-bar .shortcuts { margin-top: 10px; }
+  .layout-bar.art-fade .meta { padding-right: calc(min(var(--nd-art-size, 150px), 55%) * .35); }
+  .layout-bar.is-idle .idle { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 4px 0; --mdc-icon-size: 24px; flex-basis: auto; flex: 1; order: 1; }
+  .layout-bar .idle > ha-icon { margin: 0; }
+  .layout-bar .idle-title { font-size: 15px; }
+  .layout-bar .idle-sub { display: none; }
+  .layout-bar .random { margin-left: auto; }
+  /* Narrow screens: the progress bar moves to its own line. */
+  @container (max-width: 640px) {
+    .layout-bar .main { flex-wrap: wrap; row-gap: 8px; }
+    .layout-bar .meta { flex: 1 1 0; }
+    .layout-bar .progress { order: 6; flex-basis: 100%; }
+    .layout-bar .volume { order: 7; flex-basis: 100%; }
+  }
+  /* Phones: title and cover on top, the buttons on their own line below. */
+  @container (max-width: 480px) {
+    .layout-bar .meta { order: 1; }
+    .layout-bar .cover-wrap { order: 2; width: 56px; }
+    .layout-bar .controls { order: 3; flex-basis: 100%; justify-content: center; }
+    .layout-bar .output-bar { flex-basis: 100%; margin-bottom: 6px; }
+  }
 
   /* layout: auto – side by side when the card is wide enough */
   @container (min-width: 520px) {

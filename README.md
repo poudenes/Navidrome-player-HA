@@ -109,7 +109,7 @@ Every option can also be set in the visual editor.
 |---|---|---|---|
 | `entity` | entity id | **required** | The Navidrome media player. |
 | `output` | `jukebox`, `browser` | `jukebox` | Default output for devices that have not picked one with the switch. |
-| `layout` | `auto`, `vertical`, `horizontal`, `compact` | `auto` | `auto` puts cover and text side by side when the card is wider than about 520 px. `compact` shows a small cover next to the title. |
+| `layout` | `auto`, `vertical`, `horizontal`, `compact`, `bar` | `auto` | `auto` puts cover and text side by side when the card is wider than about 520 px. `compact` shows a small cover next to the title. `bar` puts everything in one slim row (see below). |
 | `artwork` | `cover`, `fade`, `background`, `none` | `cover` | `fade`: a small cover against the right edge that fades out to the left. `background`: the cover fills the whole card and the text sits on top. |
 | `artwork_size` | number (px) | `150` | Size of the cover with `artwork: fade` (at most 55% of the card width). |
 | `info` | `full`, `short`, `scroll` | `full` | `short`: title and artist only, without album or state line. `scroll`: long titles slide. |
@@ -219,6 +219,35 @@ entity: media_player.navidrome_jukebox
 artwork: fade
 artwork_size: 150
 ```
+
+### Slim bar above the library (panel view)
+
+`layout: bar` puts everything in **one slim row** of about 100 px: output switch, controls,
+progress bar, then title, artist and album stacked, and the cover on the far right. Put it above
+the library card in a **Panel** view for a full-screen music page:
+
+<img src="docs/images/panel-bar.png" width="800" alt="Bar layout above the library card">
+
+```yaml
+title: Music
+views:
+  - title: Music
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: custom:navidrome-player-card
+            entity: media_player.navidrome_jukebox
+            layout: bar
+          - type: custom:navidrome-library-card
+            entity: media_player.navidrome_jukebox
+            height: 800
+```
+
+In this layout the volume row is hidden by default. Show it with `hide: {volume: false}`, and add
+`jump_buttons: true` for ⟲10 / 10⟳. `artwork: fade` and `artwork: background` work too. With
+`queue_open: true` or shortcuts, those appear on a line under the bar. On narrow screens the bar
+wraps: the progress bar moves to its own line, and on phones the buttons do as well.
 
 A small player for a sidebar or stack:
 
