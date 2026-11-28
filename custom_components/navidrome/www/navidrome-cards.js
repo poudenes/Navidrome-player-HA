@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.4.1";
+const ND_VERSION = "1.4.2";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -591,6 +591,8 @@ const ND_PLAYER_LABELS = {
   volume_up_action: "Volume + action (e.g. your amplifier; jukebox output only)",
   volume_down_action: "Volume − action",
   volume_mute_action: "Mute action (optional, long-press the speaker icon)",
+  volume_down_name: "Label on the − button (e.g. Yamaha −)",
+  volume_up_name: "Label on the + button (e.g. Yamaha +)",
   volume_switch: "Tap the speaker icon to switch between your actions and the jukebox slider",
   shortcut_columns: "Shortcut columns",
   shortcuts: "Shortcuts",
@@ -673,6 +675,14 @@ class NavidromePlayerCard extends NdBase {
             { name: "volume_up_action", selector: { ui_action: { default_action: "none" } } },
             { name: "volume_down_action", selector: { ui_action: { default_action: "none" } } },
             { name: "volume_mute_action", selector: { ui_action: { default_action: "none" } } },
+            {
+              type: "grid",
+              name: "",
+              schema: [
+                { name: "volume_down_name", selector: { text: {} } },
+                { name: "volume_up_name", selector: { text: {} } },
+              ],
+            },
             { name: "volume_switch", selector: { boolean: {} } },
             {
               type: "grid",
@@ -755,6 +765,12 @@ class NavidromePlayerCard extends NdBase {
       down: pickAction("volume_down_action", "down"),
       mute: pickAction("volume_mute_action", "mute"),
     };
+    // Optional button labels for the custom actions, e.g. "Yamaha −" / "Yamaha +".
+    const pickName = (flat, key) => {
+      const n = config[flat] !== undefined ? config[flat] : nested[key] && nested[key].name;
+      return n === undefined || n === null ? "" : String(n).trim();
+    };
+    this._volNames = { down: pickName("volume_down_name", "down"), up: pickName("volume_up_name", "up") };
     this._extVolume = !!(this._volActions.up || this._volActions.down);
     // Which volume the − / + row controls on this device: "ext" (your actions) or "native" (jukebox slider).
     try {
@@ -1016,10 +1032,10 @@ class NavidromePlayerCard extends NdBase {
               </div>
               <div class="volume">
                 <button class="icon-btn vol-icon"><ha-icon icon="mdi:volume-high"></ha-icon></button>
-                <button class="icon-btn vol-minus"><ha-icon icon="mdi:minus"></ha-icon></button>
+                <button class="icon-btn vol-minus"><ha-icon icon="mdi:minus"></ha-icon><span class="vol-lbl"></span></button>
                 <input class="slider" type="range" min="0" max="${Math.round(this._maxVol * 100)}" step="1" aria-label="Volume">
                 <span class="vol-val"></span>
-                <button class="icon-btn vol-plus"><ha-icon icon="mdi:plus"></ha-icon></button>
+                <button class="icon-btn vol-plus"><ha-icon icon="mdi:plus"></ha-icon><span class="vol-lbl"></span></button>
               </div>
             </div>
           </div>
@@ -1336,6 +1352,13 @@ class NavidromePlayerCard extends NdBase {
     const extNow = this._useExtVolume;
     $(".vol-minus").disabled = extNow && !this._volActions.down;
     $(".vol-plus").disabled = extNow && !this._volActions.up;
+    for (const [sel, key] of [[".vol-minus", "down"], [".vol-plus", "up"]]) {
+      const btn = $(sel);
+      const name = extNow ? this._volNames[key] : "";
+      btn.classList.toggle("named", !!name);
+      btn.querySelector(".vol-lbl").textContent = name;
+      btn.title = name;
+    }
     this.shadowRoot.querySelectorAll(".out-btn").forEach((b) => b.classList.toggle("on", b.dataset.out === (browser ? "browser" : "jukebox")));
 
     // Hide the whole card when nothing plays (but never in the card editor).
@@ -1608,6 +1631,10 @@ NavidromePlayerCard.css = `
   .vol-switch .vol-icon:hover { background: rgba(var(--nd-accent-rgb), .24); }
   .ext-volume .vol-minus, .ext-volume .vol-plus { border-radius: 18px; }
   .layout-bar.ext-volume .volume { flex: 0 0 auto; min-width: 0; }
+  .vol-lbl { display: none; }
+  .ext-volume .vol-minus.named, .ext-volume .vol-plus.named { width: auto; max-width: 160px; padding: 0 14px; }
+  .named ha-icon { display: none; }
+  .named .vol-lbl { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pulse { animation: nd-pulse .35s ease-out; }
   @keyframes nd-pulse { 0% { background: rgba(var(--nd-accent-rgb), .45); transform: scale(.92); } 100% { transform: scale(1); } }
 

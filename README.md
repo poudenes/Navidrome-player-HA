@@ -138,6 +138,7 @@ Every option can also be set in the visual editor.
 | `volume_up_action` | action | – | Your own action for the + button, for example an amplifier (see below). |
 | `volume_down_action` | action | – | Your own action for the − button. |
 | `volume_mute_action` | action | – | Optional: your own mute action. Long-press the speaker button to run it. |
+| `volume_down_name` / `volume_up_name` | text | – | Optional labels on the − / + buttons of your volume actions, for example `Yamaha −` / `Yamaha +`. Shown instead of the − / + icon. |
 | `volume_switch` | `true` / `false` | `true` | With custom volume actions, tap the speaker button to switch between your actions and the jukebox volume slider. |
 | `shortcut_columns` | 1–6 | `3` | Columns for the shortcut buttons. |
 | `shortcuts` | list | – | Buttons that start something with one tap (see below). |
@@ -317,17 +318,27 @@ volume_down_action:
     delay_secs: 0.1
 ```
 
+Want text on the buttons instead of − / +? Add labels (in the editor: the two text fields under
+the action pickers):
+
+```yaml
+volume_down_name: Yamaha −
+volume_up_name: Yamaha +
+```
+
 The short form with `tap_action` works too, including the older `call-service` style:
 
 ```yaml
 volume:
   up:
+    name: Amp Up        # optional label
     tap_action:
       action: call-service
       service: remote.send_command
       target: {entity_id: remote.logitech_harmony}
       data: {device: Yamaha, command: VolumeUp, num_repeats: 5, delay_secs: 0.1}
   down:
+    name: Amp Down
     tap_action:
       action: call-service
       service: remote.send_command

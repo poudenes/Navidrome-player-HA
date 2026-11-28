@@ -14,6 +14,15 @@ Every version says whether Home Assistant needs a **restart**:
   The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
   You can skip it.
 
+## [1.4.2] - 2026-11-28
+
+**Restart needed: no** (cards only; a normal browser refresh is enough)
+
+### Added
+- Player card: `volume_down_name` and `volume_up_name` put your own label on the − / + buttons of
+  the custom volume actions, for example "Yamaha −" / "Yamaha +" or "Amp Down" / "Amp Up". The
+  short form `volume: {up: {name: …}}` works too, and the visual editor has two text fields for it.
+
 ## [1.4.1] - 2026-11-27
 
 **Restart needed: no** (cards only; a normal browser refresh is enough)
