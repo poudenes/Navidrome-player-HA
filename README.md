@@ -362,7 +362,8 @@ the Jukebox / Browser switch; it is coloured when the remote is on. A tap opens 
 - **Activities**: for a hub with activities (such as Logitech Harmony). The current activity is
   marked. A tap starts that activity (`remote.turn_on` with `activity`).
 - **Commands**: your own `remote_commands`, if you set any. A tap sends the command
-  (`remote.send_command`). The menu stays open, so you can tap a command more than once.
+  (`remote.send_command`). The menu stays open, so you can tap a command more than once. The
+  command you chose last is marked with a check (remembered per remote on this device).
 - **Turn on / Turn off**: `remote.turn_on` / `remote.turn_off`. When the remote does not know its
   state (many IR device remotes show `unknown`), both are shown.
 

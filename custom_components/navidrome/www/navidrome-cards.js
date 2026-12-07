@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.5.0";
+const ND_VERSION = "1.5.1";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -1012,12 +1012,17 @@ class NavidromePlayerCard extends NdBase {
       if (text != null) e.textContent = text;
       return e;
     };
-    const item = (icon, label, { active = false, keepOpen = false, onClick }) => {
+    const item = (icon, label, { active = false, keepOpen = false, trail = false, onClick }) => {
       const b = el("button", `item${active ? " active" : ""}`);
       b.setAttribute("role", "menuitem");
       const i = el("ha-icon");
       i.setAttribute("icon", icon);
       b.append(i, el("span", "", label));
+      if (trail) {
+        const t = el("ha-icon", "trail");
+        t.setAttribute("icon", "mdi:check");
+        b.appendChild(t);
+      }
       b.addEventListener("click", () => {
         onClick();
         if (keepOpen) {
@@ -1051,10 +1056,28 @@ class NavidromePlayerCard extends NdBase {
     }
     if (this._remoteCommands.length) {
       menu.appendChild(el("div", "section", this.t("remote_commands")));
+      // The last command you chose stays marked (per remote, remembered on this device).
+      const storeKey = `navidrome-remotecmd:${this._remote}`;
+      const cmdKey = (cmd) => `${cmd.device || ""}|${cmd.command}`;
+      let last = null;
+      try {
+        last = localStorage.getItem(storeKey);
+      } catch (err) {
+        last = null;
+      }
       for (const cmd of this._remoteCommands) {
-        item(cmd.icon || "mdi:gesture-tap-button", cmd.name || cmd.command, {
+        const key = cmdKey(cmd);
+        const b = item(cmd.icon || "mdi:gesture-tap-button", cmd.name || cmd.command, {
           keepOpen: true,
+          active: key === last,
+          trail: true,
           onClick: () => {
+            try {
+              localStorage.setItem(storeKey, key);
+            } catch (err) {
+              /* private mode: only this menu shows it */
+            }
+            menu.querySelectorAll(".item.cmd").forEach((x) => x.classList.toggle("active", x === b));
             const data = { command: cmd.command };
             if (cmd.device) data.device = cmd.device;
             if (Number(cmd.num_repeats) > 1) data.num_repeats = Number(cmd.num_repeats);
@@ -1062,6 +1085,7 @@ class NavidromePlayerCard extends NdBase {
             call("send_command", data);
           },
         });
+        b.classList.add("cmd");
       }
     }
     menu.appendChild(el("div", "sep"));
@@ -1772,6 +1796,8 @@ NavidromePlayerCard.menuCss = `
   .item.active { color: var(--nd-accent); font-weight: 600; }
   .item.active ha-icon, .power-on ha-icon { color: var(--nd-accent); }
   .power-off ha-icon { color: var(--error-color, #db4437); }
+  .item .trail { visibility: hidden; margin-left: auto; --mdc-icon-size: 18px; }
+  .item.active .trail { visibility: visible; }
   .pulse { animation: nd-pulse .35s ease-out; }
   @keyframes nd-pulse { 0% { background: rgba(var(--nd-accent-rgb), .45); } 100% { background: none; } }
 `;

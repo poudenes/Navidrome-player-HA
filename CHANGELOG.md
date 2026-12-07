@@ -14,6 +14,14 @@ Every version says whether Home Assistant needs a **restart**:
   The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
   You can skip it.
 
+## [1.5.1] - 2026-12-07
+
+**Restart needed: no** (cards only; a normal browser refresh is enough)
+
+### Changed
+- Remote menu: the command you chose last is marked (accent colour and a check). It is remembered
+  per remote on this device, so it is still marked when you open the menu again.
+
 ## [1.5.0] - 2026-12-07
 
 **Restart needed: no** (cards only; a normal browser refresh is enough)
