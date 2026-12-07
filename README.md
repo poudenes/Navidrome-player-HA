@@ -140,6 +140,9 @@ Every option can also be set in the visual editor.
 | `volume_mute_action` | action | – | Optional: your own mute action. Long-press the speaker button to run it. |
 | `volume_down_name` / `volume_up_name` | text | – | Optional labels on the − / + buttons of your volume actions, for example `Yamaha −` / `Yamaha +`. Shown instead of the − / + icon. |
 | `volume_switch` | `true` / `false` | `true` | With custom volume actions, tap the speaker button to switch between your actions and the jukebox volume slider. |
+| `add_remote` | `true` / `false` | `false` | Show a remote button left of Jukebox / Browser (see *Remote button*). |
+| `add_remote_entity` | entity | – | The `remote.*` entity for that button, for example your Harmony hub. |
+| `remote_commands` | list | – | Optional extra buttons in the remote menu that send a command (see *Remote button*). |
 | `shortcut_columns` | 1–6 | `3` | Columns for the shortcut buttons. |
 | `shortcuts` | list | – | Buttons that start something with one tap (see below). |
 | `hide` | object | – | Hide parts of the card (see below). |
@@ -349,6 +352,42 @@ volume:
 These actions are only used with the **Jukebox** output. With **Browser** output, the card shows the
 normal slider for the browser volume. In `layout: bar`, the − / + buttons appear after the
 progress bar.
+
+### Remote button
+
+Switch your amplifier (or a whole Harmony activity) on from the player card, without a separate
+entity card. Set `add_remote: true` and pick a `remote.*` entity. A remote button appears left of
+the Jukebox / Browser switch; it is coloured when the remote is on. A tap opens a menu with:
+
+- **Activities**: for a hub with activities (such as Logitech Harmony). The current activity is
+  marked. A tap starts that activity (`remote.turn_on` with `activity`).
+- **Commands**: your own `remote_commands`, if you set any. A tap sends the command
+  (`remote.send_command`). The menu stays open, so you can tap a command more than once.
+- **Turn on / Turn off**: `remote.turn_on` / `remote.turn_off`. When the remote does not know its
+  state (many IR device remotes show `unknown`), both are shown.
+
+The menu closes when you tap outside it, scroll or press Escape. In the visual editor, the options
+are under *Remote*.
+
+```yaml
+type: custom:navidrome-player-card
+entity: media_player.navidrome_jukebox
+add_remote: true
+add_remote_entity: remote.harmony_hub
+remote_commands:
+  - name: Amplifier on
+    command: PowerOn
+    device: Yamaha        # only needed for a hub; leave out for a device remote
+    icon: mdi:power
+  - name: Pure Direct
+    command: Pure Direct On
+    device: Yamaha
+  - Mute                  # short form: the name is the command
+```
+
+A command item accepts `name`, `command` (required), `device`, `icon`, `num_repeats` and
+`delay_secs`. Use the command names your remote knows (for a Harmony device, the `commands`
+attribute of its device remote lists them).
 
 ### Output: Jukebox or Browser
 

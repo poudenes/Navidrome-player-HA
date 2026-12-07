@@ -14,6 +14,16 @@ Every version says whether Home Assistant needs a **restart**:
   The Marketplace / HACS still offers a restart, because the cards ship inside the integration.
   You can skip it.
 
+## [1.5.0] - 2026-12-07
+
+**Restart needed: no** (cards only; a normal browser refresh is enough)
+
+### Added
+- Player card: **remote button**. With `add_remote: true` and `add_remote_entity: remote.…`, a
+  remote button appears left of the Jukebox / Browser switch. It opens a menu with the hub's
+  activities (Harmony), optional commands of your own (`remote_commands`) and turn on / off. The
+  button is coloured while the remote is on. The options are in the visual editor under *Remote*.
+
 ## [1.4.2] - 2026-11-28
 
 **Restart needed: no** (cards only; a normal browser refresh is enough)

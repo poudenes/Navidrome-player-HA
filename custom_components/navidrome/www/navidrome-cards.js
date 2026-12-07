@@ -5,7 +5,7 @@
  * Served and loaded automatically by the navidrome integration.
  */
 
-const ND_VERSION = "1.4.2";
+const ND_VERSION = "1.5.0";
 
 /* ------------------------------------------------------------------ i18n */
 
@@ -45,6 +45,15 @@ const ND_TEXT = {
     amplifier: "Amplifier",
     vol_switch_hint: "Tap: switch between amplifier and jukebox volume",
     vol_mute_hint: "Hold: mute",
+    remote: "Remote",
+    remote_on: "On",
+    remote_off: "Off",
+    remote_turn_on: "Turn on",
+    remote_turn_off: "Turn off",
+    remote_activities: "Activities",
+    remote_commands: "Commands",
+    remote_missing: "Remote entity not found",
+    remote_unknown: "State unknown",
     automation_hint: "Use this in an automation or script. The name works too instead of the id.",
     copy: "Copy",
     copied: "Copied",
@@ -87,6 +96,15 @@ const ND_TEXT = {
     amplifier: "Versterker",
     vol_switch_hint: "Tik: wissel tussen versterker en jukebox-volume",
     vol_mute_hint: "Vasthouden: dempen",
+    remote: "Afstandsbediening",
+    remote_on: "Aan",
+    remote_off: "Uit",
+    remote_turn_on: "Aanzetten",
+    remote_turn_off: "Uitzetten",
+    remote_activities: "Activiteiten",
+    remote_commands: "Commando's",
+    remote_missing: "Remote-entiteit niet gevonden",
+    remote_unknown: "Status onbekend",
     automation_hint: "Gebruik dit in een automatisering of script. In plaats van het ID mag je ook de naam gebruiken.",
     copy: "Kopiëren",
     copied: "Gekopieerd",
@@ -593,6 +611,9 @@ const ND_PLAYER_LABELS = {
   volume_mute_action: "Mute action (optional, long-press the speaker icon)",
   volume_down_name: "Label on the − button (e.g. Yamaha −)",
   volume_up_name: "Label on the + button (e.g. Yamaha +)",
+  add_remote: "Remote button next to Jukebox / Browser",
+  add_remote_entity: "Remote entity (e.g. your Harmony hub)",
+  remote_commands: "Extra commands in the remote menu (optional)",
   volume_switch: "Tap the speaker icon to switch between your actions and the jukebox slider",
   shortcut_columns: "Shortcut columns",
   shortcuts: "Shortcuts",
@@ -697,6 +718,31 @@ class NavidromePlayerCard extends NdBase {
         },
         {
           type: "expandable",
+          name: "",
+          title: "Remote",
+          schema: [
+            { name: "add_remote", selector: { boolean: {} } },
+            { name: "add_remote_entity", selector: { entity: { domain: "remote" } } },
+            {
+              name: "remote_commands",
+              selector: {
+                object: {
+                  multiple: true,
+                  label_field: "name",
+                  fields: {
+                    name: { label: "Name", selector: { text: {} } },
+                    command: { label: "Command (as known by the remote)", required: true, selector: { text: {} } },
+                    device: { label: "Device (only for a hub, e.g. Yamaha)", selector: { text: {} } },
+                    icon: { label: "Icon", selector: { icon: {} } },
+                    num_repeats: { label: "Repeats", selector: { number: { min: 1, max: 20, mode: "box" } } },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        {
+          type: "expandable",
           name: "hide",
           title: "Hide elements",
           schema: [
@@ -772,6 +818,12 @@ class NavidromePlayerCard extends NdBase {
     };
     this._volNames = { down: pickName("volume_down_name", "down"), up: pickName("volume_up_name", "up") };
     this._extVolume = !!(this._volActions.up || this._volActions.down);
+    // Remote button (e.g. switch the amplifier on through a Harmony hub).
+    this._remote = config.add_remote && config.add_remote_entity ? String(config.add_remote_entity) : null;
+    this._remoteCommands = (Array.isArray(config.remote_commands) ? config.remote_commands : [])
+      .map((x) => (typeof x === "string" ? { name: x, command: x } : x))
+      .filter((x) => x && x.command);
+    this._closeRemoteMenu();
     // Which volume the − / + row controls on this device: "ext" (your actions) or "native" (jukebox slider).
     try {
       this._volMode = localStorage.getItem(`navidrome-volmode:${config.entity}`) || "ext";
@@ -853,8 +905,171 @@ class NavidromePlayerCard extends NdBase {
     clearInterval(this._timer);
     window.removeEventListener("navidrome-output-changed", this._onOutput);
     window.removeEventListener("navidrome-volmode-changed", this._onVolMode);
+    this._closeRemoteMenu();
     if (this._bpSub) this._bpSub.player.removeEventListener("change", this._bpSub.fn);
     this._bpSub = null;
+  }
+
+  /* ---------------------------------------------------------- remote menu */
+
+  _remoteText(rs) {
+    if (!rs) return this.t("remote_missing");
+    if (rs.state === "on") return rs.attributes.current_activity || this.t("remote_on");
+    if (rs.state === "off") return this.t("remote_off");
+    if (rs.state === "unavailable") return rs.state;
+    return this.t("remote_unknown");
+  }
+
+  _updateRemote() {
+    const btn = this.$(".remote-btn");
+    if (!btn) return;
+    const rs = this._hass.states[this._remote];
+    btn.classList.toggle("on", !!rs && rs.state === "on");
+    btn.classList.toggle("missing", !rs);
+    btn.title = `${(rs && rs.attributes.friendly_name) || this.t("remote")}: ${this._remoteText(rs)}`;
+    if (this._remoteMenu && this._remoteMenu.state !== rs) this._renderRemoteMenu();
+  }
+
+  _toggleRemoteMenu(btn) {
+    if (this._remoteMenu) return this._closeRemoteMenu();
+    // The menu lives on <body>, so the card's rounded corners don't clip it.
+    const host = document.createElement("div");
+    host.className = "navidrome-remote-menu";
+    const root = host.attachShadow({ mode: "open" });
+    const card = this.shadowRoot.querySelector("ha-card");
+    const accent = getComputedStyle(card).getPropertyValue("--nd-accent").trim();
+    const accentRgb = getComputedStyle(card).getPropertyValue("--nd-accent-rgb").trim();
+    root.innerHTML = `<style>${NavidromePlayerCard.menuCss}</style><div class="menu" role="menu"></div>`;
+    host.style.cssText = `position:fixed;z-index:9999;top:0;left:0;${accent ? `--nd-accent:${accent};` : ""}${accentRgb ? `--nd-accent-rgb:${accentRgb};` : ""}`;
+    document.body.appendChild(host);
+    const close = (ev) => {
+      const path = ev.composedPath ? ev.composedPath() : [];
+      if (path.includes(host) || path.includes(btn)) return;
+      this._closeRemoteMenu();
+    };
+    const onKey = (ev) => ev.key === "Escape" && this._closeRemoteMenu();
+    const onResize = () => this._closeRemoteMenu();
+    const onScroll = (ev) => {
+      if (!(ev.composedPath ? ev.composedPath() : []).includes(host)) this._closeRemoteMenu();
+    };
+    document.addEventListener("pointerdown", close, true);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
+    this._remoteMenu = {
+      host,
+      root,
+      btn,
+      state: undefined,
+      cleanup: () => {
+        document.removeEventListener("pointerdown", close, true);
+        document.removeEventListener("keydown", onKey, true);
+        document.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("resize", onResize);
+      },
+    };
+    btn.classList.add("open");
+    this._renderRemoteMenu();
+    this._placeRemoteMenu();
+  }
+
+  _closeRemoteMenu() {
+    const m = this._remoteMenu;
+    if (!m) return;
+    this._remoteMenu = null;
+    m.cleanup();
+    m.host.remove();
+    m.btn.classList.remove("open");
+  }
+
+  _placeRemoteMenu() {
+    const m = this._remoteMenu;
+    if (!m) return;
+    const menu = m.root.querySelector(".menu");
+    const r = m.btn.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    const up = below < 220 && above > below;
+    menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    const h = menu.offsetHeight;
+    m.host.style.left = `${left}px`;
+    m.host.style.top = `${up ? r.top - 6 - h : r.bottom + 6}px`;
+  }
+
+  _renderRemoteMenu() {
+    const m = this._remoteMenu;
+    if (!m) return;
+    const rs = this._hass.states[this._remote];
+    m.state = rs;
+    const menu = m.root.querySelector(".menu");
+    const scroll = menu.scrollTop;
+    menu.textContent = "";
+    const el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    };
+    const item = (icon, label, { active = false, keepOpen = false, onClick }) => {
+      const b = el("button", `item${active ? " active" : ""}`);
+      b.setAttribute("role", "menuitem");
+      const i = el("ha-icon");
+      i.setAttribute("icon", icon);
+      b.append(i, el("span", "", label));
+      b.addEventListener("click", () => {
+        onClick();
+        if (keepOpen) {
+          b.classList.remove("pulse");
+          void b.offsetWidth;
+          b.classList.add("pulse");
+        } else this._closeRemoteMenu();
+      });
+      menu.appendChild(b);
+      return b;
+    };
+    const head = el("div", "head");
+    head.append(el("div", "name", (rs && rs.attributes.friendly_name) || this._remote), el("div", "state", this._remoteText(rs)));
+    menu.appendChild(head);
+    if (!rs) return;
+    const call = (service, data) => this.callService("remote", service, { entity_id: this._remote, ...data });
+    const on = rs.state === "on";
+    const activities = Array.isArray(rs.attributes.activity_list) ? rs.attributes.activity_list : [];
+    if (activities.length) {
+      menu.appendChild(el("div", "section", this.t("remote_activities")));
+      for (const a of activities) {
+        const current = on && rs.attributes.current_activity === a;
+        item(current ? "mdi:check-circle" : "mdi:play-circle-outline", a, {
+          active: current,
+          onClick: () => {
+            call("turn_on", { activity: a });
+            this.toast(`▶ ${a}`);
+          },
+        });
+      }
+    }
+    if (this._remoteCommands.length) {
+      menu.appendChild(el("div", "section", this.t("remote_commands")));
+      for (const cmd of this._remoteCommands) {
+        item(cmd.icon || "mdi:gesture-tap-button", cmd.name || cmd.command, {
+          keepOpen: true,
+          onClick: () => {
+            const data = { command: cmd.command };
+            if (cmd.device) data.device = cmd.device;
+            if (Number(cmd.num_repeats) > 1) data.num_repeats = Number(cmd.num_repeats);
+            if (cmd.delay_secs != null) data.delay_secs = Number(cmd.delay_secs);
+            call("send_command", data);
+          },
+        });
+      }
+    }
+    menu.appendChild(el("div", "sep"));
+    // A known state gets one power item; an unknown one (IR devices with assumed state) gets both.
+    const known = rs.state === "on" || rs.state === "off";
+    if (!known || !on) item("mdi:power", this.t("remote_turn_on"), { onClick: () => call("turn_on") }).classList.add("power-on");
+    if (!known || on) item("mdi:power", this.t("remote_turn_off"), { onClick: () => call("turn_off") }).classList.add("power-off");
+    menu.scrollTop = scroll;
   }
 
   _subscribePlayer() {
@@ -983,6 +1198,7 @@ class NavidromePlayerCard extends NdBase {
       c.group ? "group" : "",
       c.volume_stateless ? "stateless" : "",
       c.artwork_tap === "none" ? "no-tap" : "",
+      this._remote ? "has-remote" : "",
       ...Object.entries(c.hide).filter(([, v]) => v).map(([k]) => `hide-${k}`),
     ].filter(Boolean);
     const artSize = Math.min(400, Math.max(60, Number(c.artwork_size) || 150));
@@ -998,6 +1214,7 @@ class NavidromePlayerCard extends NdBase {
         <div class="fade-art"></div>
         <div class="content">
           <div class="output-bar">
+            ${this._remote ? `<button class="remote-btn" aria-haspopup="menu"><ha-icon icon="mdi:remote"></ha-icon></button>` : ""}
             <div class="output-seg">
               <button class="out-btn" data-out="jukebox"><ha-icon icon="mdi:speaker"></ha-icon><span>Jukebox</span></button>
               <button class="out-btn" data-out="browser"><ha-icon icon="mdi:monitor-speaker"></ha-icon><span>Browser</span></button>
@@ -1069,6 +1286,7 @@ class NavidromePlayerCard extends NdBase {
     const $ = (s) => this.shadowRoot.querySelector(s);
     this.$ = $;
     const playPause = () => this._cmd("toggle");
+    if (this._remote) $(".remote-btn").addEventListener("click", (ev) => this._toggleRemoteMenu(ev.currentTarget));
     this.shadowRoot.querySelectorAll(".out-btn").forEach((btn) =>
       btn.addEventListener("click", () => {
         if (ndGetOutput(c.entity) === btn.dataset.out) return;
@@ -1349,6 +1567,7 @@ class NavidromePlayerCard extends NdBase {
     $(".vol-icon").title = this._canExtVolume
       ? `${c.volume_switch !== false ? this.t("vol_switch_hint") : ""}${this._volActions.mute ? ` · ${this.t("vol_mute_hint")}` : ""}`
       : "";
+    if (this._remote) this._updateRemote();
     const extNow = this._useExtVolume;
     $(".vol-minus").disabled = extNow && !this._volActions.down;
     $(".vol-plus").disabled = extNow && !this._volActions.up;
@@ -1527,6 +1746,36 @@ class NavidromePlayerCard extends NdBase {
   }
 }
 
+NavidromePlayerCard.menuCss = `
+  :host { --nd-accent: var(--primary-color); --nd-accent-rgb: 3, 169, 244; }
+  * { box-sizing: border-box; }
+  .menu {
+    min-width: 220px; max-width: 300px; overflow-y: auto; padding: 6px; border-radius: 14px;
+    background: var(--card-background-color, var(--ha-card-background, #1c1c1c)); color: var(--primary-text-color);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .35), 0 0 0 1px rgba(127, 127, 127, .18);
+    font-family: var(--ha-font-family-body, var(--mdc-typography-font-family, Roboto, sans-serif));
+    animation: nd-menu-in .12s ease-out;
+  }
+  @keyframes nd-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .head { padding: 8px 10px 10px; }
+  .name { font-size: 14px; font-weight: 600; }
+  .state { font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
+  .section { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
+  .sep { height: 1px; margin: 6px 4px; background: rgba(127, 127, 127, .2); }
+  .item {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 9px;
+    background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; --mdc-icon-size: 20px;
+  }
+  .item ha-icon { color: var(--secondary-text-color); flex: none; }
+  .item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item:hover, .item:focus-visible { background: rgba(127, 127, 127, .14); outline: none; }
+  .item.active { color: var(--nd-accent); font-weight: 600; }
+  .item.active ha-icon, .power-on ha-icon { color: var(--nd-accent); }
+  .power-off ha-icon { color: var(--error-color, #db4437); }
+  .pulse { animation: nd-pulse .35s ease-out; }
+  @keyframes nd-pulse { 0% { background: rgba(var(--nd-accent-rgb), .45); } 100% { background: none; } }
+`;
+
 NavidromePlayerCard.css = `
   ha-card { container-type: inline-size; min-height: 72px; color: var(--primary-text-color); }
   .backdrop {
@@ -1691,12 +1940,21 @@ NavidromePlayerCard.css = `
   .out-btn:hover { color: var(--primary-text-color); }
   .out-btn.on { background: var(--nd-accent); color: #fff; }
   .compact .output-bar, .layout-compact .output-bar { margin: -4px -4px 4px 0; }
+  .output-bar { align-items: center; gap: 6px; }
+  .remote-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px;
+    background: var(--nd-surface-strong); color: var(--nd-muted); --mdc-icon-size: 17px; transition: background .15s, color .15s;
+  }
+  .remote-btn:hover { color: var(--primary-text-color); }
+  .remote-btn.on { color: var(--nd-accent); background: rgba(var(--nd-accent-rgb), .18); }
+  .remote-btn.open { background: var(--nd-accent); color: #fff; }
+  .remote-btn.missing { opacity: .5; }
 
   /* hide: { ... } */
   .hide-artwork .cover-wrap, .hide-state .eyebrow, .hide-title .title, .hide-artist .artist, .hide-album .album,
   .hide-progress .progress, .hide-runtime .times, .hide-controls .controls, .hide-shuffle .shuffle, .hide-prev .prev,
   .hide-play_pause .play, .hide-next .next, .hide-jump .jump, .hide-queue .queue-btn, .hide-queue .queue,
-  .hide-volume .volume, .hide-mute .vol-icon, .hide-output .output-bar, .hide-volume_level .vol-val, .hide-shortcuts .shortcuts { display: none !important; }
+  .hide-volume .volume, .hide-mute .vol-icon, .hide-output:not(.has-remote) .output-bar, .hide-output .output-seg, .hide-volume_level .vol-val, .hide-shortcuts .shortcuts { display: none !important; }
   .hide-runtime .bar { margin: 4px 0; }
 
   /* group: no card chrome, for use inside stacks */
